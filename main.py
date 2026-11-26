@@ -28,7 +28,9 @@ escalating move-in. Nothing else changed.
 
 No network, no external input, no randomness. The program checks its
 own output the way the sealed scorer does (UTF-8, 1-200 characters,
-a single line, not only whitespace) before writing the file.
+a single line, not only whitespace) before writing the file, then
+reads the file back and refuses to report success unless the bytes
+on disk are exactly the chosen entry.
 """
 
 import argparse
@@ -180,6 +182,11 @@ def main():
     output_path = Path("/output/entry.txt")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(text, encoding="utf-8")
+    written = output_path.read_text(encoding="utf-8")
+    if written != text:
+        print("self-check failed: written file differs from entry",
+              file=sys.stderr)
+        return 1
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
     # stdout carries only the winning line; the audit trail goes to
     # stderr so the program's printed output is exactly the entry.
